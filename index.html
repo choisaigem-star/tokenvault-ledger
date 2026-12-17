@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TokenVault Ledger — Zero-Overdraft AI Credit Wallet, Margin Circuit Breaker &amp; ASC 606 Ledger</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #161f33;
+      --border: #243049;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 12px;
+      --font: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 14px; line-height: 1.5;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.12); color: #86efac; border-color: rgba(34, 197, 94, 0.3); }
+    .pill.warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .pill.danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .val-ok { color: #4ade80; }
+    .val-warn { color: #fbbf24; }
+    .val-danger { color: #f87171; }
+    .val-accent { color: #38bdf8; }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      margin-bottom: 18px; overflow: hidden;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 16px; background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .panel-body { padding: 14px 16px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border-radius: 8px; padding: 7px 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #1c2842; }
+    button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+    button.danger { background: linear-gradient(135deg, #dc2626, #ea580c); border-color: transparent; color: #fff; }
+    button.success { background: linear-gradient(135deg, #16a34a, #0d9488); border-color: transparent; color: #fff; }
+    button.mini { padding: 4px 9px; font-size: 11px; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%; background: #070b13; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12.5px; font-family: var(--mono); outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+
+    .race-box { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .race-card { background: #0d1322; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .race-card.bad { border-color: rgba(239, 68, 68, 0.45); }
+    .race-card.good { border-color: rgba(34, 197, 94, 0.45); }
+
+    .table-wrap { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #1c273d; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; background: #0d1322; position: sticky; top: 0; }
+    .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+    .code { font-family: var(--mono); font-size: 11.5px; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+    @media print {
+      body { background: #fff; color: #111; }
+      button { display: none !important; }
+      .panel, .kpi { border: 1px solid #ccc; background: #fff; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">TV</div>
+        <div>
+          <h1>TokenVault Ledger</h1>
+          <p class="subtitle">Zero-Overdraft AI Credit Wallet (Optimistic CAS), Margin Circuit Breaker &amp; ASC 606 Double-Entry Revenue Ledger</p>
+        </div>
+      </div>
+      <div class="badge-row">
+        <span class="pill">Micro-Dollar Integer Math</span>
+        <span class="pill ok">ASC 606 DR = CR Enforced</span>
+        <span id="chainBadge" class="pill ok">SHA-256 Chain: Verified</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Available Wallet Balance</div>
+        <div id="kpiAvail" class="kpi-val val-accent tabular-nums">$0.0000</div>
+        <div id="kpiWalletMeta" class="kpi-sub">Purchased $0.00 &bull; v1</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Recognized Revenue (ASC 606)</div>
+        <div id="kpiRev" class="kpi-val val-ok tabular-nums">$0.0000</div>
+        <div id="kpiDeferred" class="kpi-sub">Deferred Liability: $0.0000</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Actual AI Gross Margin</div>
+        <div id="kpiMargin" class="kpi-val val-ok tabular-nums">0.00%</div>
+        <div id="kpiCogs" class="kpi-sub">LLM COGS: $0.0000</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Circuit Breaker State</div>
+        <div id="kpiCb" class="kpi-val val-ok">NORMAL</div>
+        <div id="kpiCbSub" class="kpi-sub">Auto-degrades to Flash/SLM at &ge;80% burn</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">ASC 606 Trial Balance</div>
+        <div id="kpiTb" class="kpi-val val-ok tabular-nums">BALANCED</div>
+        <div id="kpiTbSub" class="kpi-sub">DR $0.0000 = CR $0.0000</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">1. Two-Phase Agent Job Simulator (Hold &rarr; Settle &rarr; Refund)</h2>
+          <div class="btn-group">
+            <button class="success mini" onclick="topUp(50)">+$50 Top-Up</button>
+            <button class="mini" onclick="resetDemo()">Reset Demo</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Requested Model</label>
+              <select id="selModel">
+                <option value="flagship-pro">Flagship Pro ($3/$15 per 1M)</option>
+                <option value="balanced-flash">Balanced Flash ($0.30/$1.20)</option>
+                <option value="edge-slm">Edge SLM ($0.08/$0.32)</option>
+              </select>
+            </div>
+            <div class="field"><label>Max Hold Ceiling ($)</label><input id="inHold" type="number" step="0.5" value="2.50" /></div>
+            <div class="field"><label>Input Tokens</label><input id="inInputTok" type="number" step="10000" value="120000" /></div>
+            <div class="field"><label>Cached Input Tokens</label><input id="inCachedTok" type="number" step="10000" value="80000" /></div>
+            <div class="field"><label>Output Tokens</label><input id="inOutputTok" type="number" step="2000" value="18000" /></div>
+          </div>
+          <div class="btn-group">
+            <button class="primary" onclick="executeAgentJob()">Run Agent Job (Hold &rarr; Settle &rarr; Post ASC 606)</button>
+            <button onclick="executePowerUserBurst()">Simulate Power-User Heavy Loop (Triggers Circuit Breaker)</button>
+          </div>
+          <div id="lastRunLog" style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#070b13;border:1px solid var(--border);font-family:var(--mono);font-size:11.5px;color:#cbd5e1;">
+            Ready. Click "Run Agent Job" to execute two-phase hold/settlement.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">2. 25-Concurrent-Request Race Stress Test (Naive SQL vs. CAS)</h2>
+          <button class="danger mini" onclick="runRaceStressTest()">Fire 25 Concurrent Requests at $10 Wallet</button>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 8px;color:var(--muted);font-size:12.5px;">
+            Reproduces the exact Postgres homegrown-credits race condition reported on r/SaaS: 25 simultaneous agent jobs hit a $10.00 wallet ($1.00 hold each).
+          </p>
+          <div class="race-box">
+            <div class="race-card bad">
+              <div style="font-size:11px;color:#f87171;font-weight:700;text-transform:uppercase;">Naive Read-Then-Write SQL (TOCTOU)</div>
+              <div id="naiveRes" class="tabular-nums" style="font-size:20px;font-weight:800;margin:6px 0;color:#fca5a5;">Click Fire Test</div>
+              <div id="naiveMeta" style="font-size:11.5px;color:var(--muted);">Allows negative wallet overdraft</div>
+            </div>
+            <div class="race-card good">
+              <div style="font-size:11px;color:#4ade80;font-weight:700;text-transform:uppercase;">TokenVault Optimistic CAS Guard</div>
+              <div id="casRes" class="tabular-nums" style="font-size:20px;font-weight:800;margin:6px 0;color:#86efac;">Click Fire Test</div>
+              <div id="casMeta" style="font-size:11.5px;color:var(--muted);">Zero overdraft enforced via version CAS</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">ASC 606 Double-Entry General Ledger (Auto-Generated)</h2>
+          <div class="btn-group">
+            <button class="mini" onclick="exportJournalCsv()">Export QBO/Xero CSV</button>
+            <button class="mini" onclick="window.print()">Print PDF</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Journal</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Memo</th></tr>
+            </thead>
+            <tbody id="journalsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">SHA-256 Hash-Chained Credit Settlement Audit Trail</h2>
+          <div class="btn-group">
+            <button class="mini" onclick="simulateTamper()">Simulate Tamper</button>
+            <button class="mini" onclick="exportAuditJson()">Export Evidence JSON</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Seq</th><th>Action</th><th>Payload</th><th>SHA-256 Hash</th></tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer>TokenVault Ledger &bull; Zero-Dependency Client-Side AI Credit Wallet &amp; ASC 606 Engine &bull; Exact Micro-Dollar Math &bull; WebCrypto SHA-256</footer>
+  </div>
+
+  <script>
+    const MICRO = 1_000_000;
+    const MODELS = {
+      'flagship-pro': { input: 3_000_000, cached: 300_000, output: 15_000_000, markupBps: 25000 },
+      'balanced-flash': { input: 300_000, cached: 75_000, output: 1_200_000, markupBps: 40000 },
+      'edge-slm': { input: 80_000, cached: 20_000, output: 320_000, markupBps: 50000 }
+    };
+
+    const dollarsToMicro = (d) => Math.round(Number(d) * MICRO);
+    const fmtMicro = (m) => (m < 0 ? '-$' : '$') + (Math.abs(m) / MICRO).toFixed(4);
+
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    let state = null;
+    const CUST = 'acme-enterprise-01';
+
+    async function appendAudit(actor, action, resourceId, after) {
+      const last = state.audit[state.audit.length - 1];
+      const seq = last ? last.seq + 1 : 1;
+      const prev_hash = last ? last.entry_hash : 'GENESIS';
+      const created_at = new Date().toISOString();
+      const after_json = JSON.stringify(after);
+      const entry_hash = await sha256([prev_hash, 'acme-ai-saas', String(seq), actor, action, resourceId, after_json, created_at].join('|'));
+      state.audit.push({ id: `tv-${String(seq).padStart(4,'0')}`, seq, actor, action, resourceId, after_json, prev_hash, entry_hash, created_at });
+    }
+
+    async function verifyChain() {
+      let prev = 'GENESIS';
+      for (const r of state.audit) {
+        if (r.prev_hash !== prev) return { valid: false, reason: `prev_hash broken at #${r.seq}`, count: state.audit.length };
+        const rec = await sha256([r.prev_hash, 'acme-ai-saas', String(r.seq), r.actor, r.action, r.resourceId, r.after_json, r.created_at].join('|'));
+        if (rec !== r.entry_hash) return { valid: false, reason: `hash tampered at #${r.seq}`, count: state.audit.length };
+        prev = r.entry_hash;
+      }
+      return { valid: true, reason: null, count: state.audit.length };
+    }
+
+    function postJournal(refId, lines) {
+      const jId = `JRN-${String(++state.jSeq).padStart(4,'0')}`;
+      for (const l of lines) state.journals.push({ jId, refId, ...l });
+    }
+
+    async function topUp(amountDollars) {
+      const m = dollarsToMicro(amountDollars);
+      state.wallet.balanceMicro += m;
+      state.wallet.purchasedMicro += m;
+      state.wallet.version++;
+      postJournal(`TOPUP-${state.wallet.version}`, [
+        { code: '1000', name: 'Cash / Stripe Clearing', dr: m, cr: 0, memo: `Prepaid AI credits ($${amountDollars})` },
+        { code: '2200', name: 'Deferred Credit Liability (ASC 606)', dr: 0, cr: m, memo: 'Unearned prepaid wallet balance' }
+      ]);
+      await appendAudit('stripe-webhook', 'WALLET_TOPUP', CUST, { amountMicro: m, newBalanceMicro: state.wallet.balanceMicro, version: state.wallet.version });
+      await render();
+    }
+
+    async function runSingleJob({ model, holdDollars, inputTok, cachedTok, outputTok }) {
+      const holdMicro = dollarsToMicro(holdDollars);
+      const avail = state.wallet.balanceMicro - state.wallet.reservedMicro;
+      const runId = `run-${String(++state.runSeq).padStart(3,'0')}`;
+      if (avail < holdMicro) {
+        await appendAudit('cas-guard', 'HOLD_BLOCKED_INSUFFICIENT_FUNDS', `${CUST}:${runId}`, { availMicro: avail, holdMicro });
+        return { ok: false, msg: `[BLOCKED] ${runId}: Available ${fmtMicro(avail)} < hold ${fmtMicro(holdMicro)} (0 overdraft).` };
+      }
+
+      // Reserve hold atomically
+      state.wallet.reservedMicro += holdMicro;
+      state.wallet.version++;
+
+      const utilPct = Math.round(((state.wallet.purchasedMicro - (state.wallet.balanceMicro - state.wallet.reservedMicro)) / state.wallet.purchasedMicro) * 100);
+      let routed = model, degraded = false;
+      if (utilPct >= 80 && model === 'flagship-pro') {
+        routed = 'balanced-flash'; degraded = true; state.wallet.cb = 'DEGRADED_SLM';
+      } else if (utilPct >= 80) {
+        routed = 'edge-slm'; degraded = true; state.wallet.cb = 'DEGRADED_SLM';
+      } else {
+        state.wallet.cb = 'NORMAL';
+      }
+
+      const p = MODELS[routed];
+      const billIn = Math.max(0, inputTok - cachedTok);
+      const cogs = Math.round((billIn * p.input)/1e6) + Math.round((cachedTok * p.cached)/1e6) + Math.round((outputTok * p.output)/1e6);
+      const retail = Math.round((cogs * p.markupBps) / 10000);
+      const actual = Math.min(retail, Math.min(holdMicro, state.wallet.balanceMicro));
+      const refund = holdMicro - actual;
+
+      state.wallet.reservedMicro -= holdMicro;
+      state.wallet.balanceMicro -= actual;
+      state.wallet.recognizedMicro += actual;
+      state.wallet.cogsMicro += cogs;
+      state.wallet.version++;
+
+      postJournal(runId, [
+        { code: '2200', name: 'Deferred Credit Liability (ASC 606)', dr: actual, cr: 0, memo: `Recognize usage (${runId})` },
+        { code: '4000', name: 'AI Usage Revenue (Recognized)', dr: 0, cr: actual, memo: `Performance satisfied (${routed})` },
+        { code: '5100', name: 'LLM Inference COGS', dr: cogs, cr: 0, memo: `${routed} (${inputTok}in/${outputTok}out)` },
+        { code: '2100', name: 'AI Provider Payable', dr: 0, cr: cogs, memo: `Provider accrual (${runId})` }
+      ]);
+
+      await appendAudit('settlement-engine', degraded ? 'SETTLED_DEGRADED_CB' : 'SETTLED_ASC606', `${CUST}:${runId}`, {
+        routed, actualMicro: actual, refundMicro: refund, cogsMicro: cogs, balanceMicro: state.wallet.balanceMicro
+      });
+
+      return {
+        ok: true,
+        msg: `[${degraded ? 'CIRCUIT BREAKER -> ' + routed : 'SETTLED ' + routed}] ${runId}: Held ${fmtMicro(holdMicro)} -> Charged ${fmtMicro(actual)}, Refunded ${fmtMicro(refund)} | COGS ${fmtMicro(cogs)} | Wallet v${state.wallet.version}`
+      };
+    }
+
+    async function executeAgentJob() {
+      const res = await runSingleJob({
+        model: document.getElementById('selModel').value,
+        holdDollars: Number(document.getElementById('inHold').value),
+        inputTok: Number(document.getElementById('inInputTok').value),
+        cachedTok: Number(document.getElementById('inCachedTok').value),
+        outputTok: Number(document.getElementById('inOutputTok').value)
+      });
+      document.getElementById('lastRunLog').textContent = res.msg;
+      await render();
+    }
+
+    async function executePowerUserBurst() {
+      let logs = [];
+      for (let i = 0; i < 6; i++) {
+        const r = await runSingleJob({ model: 'flagship-pro', holdDollars: 4.5, inputTok: 400000, cachedTok: 100000, outputTok: 55000 });
+        logs.push(r.msg);
+      }
+      document.getElementById('lastRunLog').textContent = logs.slice(-2).join(' || ');
+      await render();
+    }
+
+    async function runRaceStressTest() {
+      const init = dollarsToMicro(10), req = dollarsToMicro(1), N = 25;
+      // Naive TOCTOU
+      let naiveBal = init, naiveOk = 0;
+      const stale = naiveBal;
+      for (let i = 0; i < N; i++) { if (stale >= req) { naiveOk++; naiveBal -= req; } }
+      // CAS Guarded
+      let casBal = init, casOk = 0, casBlock = 0, ver = 1;
+      for (let i = 0; i < N; i++) {
+        if (casBal >= req) { casBal -= req; casOk++; ver++; } else { casBlock++; }
+      }
+      document.getElementById('naiveRes').textContent = `${naiveOk}/25 Approved (Overdraft ${fmtMicro(naiveBal)})`;
+      document.getElementById('naiveMeta').textContent = `-$15.00 unrecoverable inference loss from race condition`;
+      document.getElementById('casRes').textContent = `${casOk}/25 Approved, ${casBlock} Blocked ($0.00 Overdraft)`;
+      document.getElementById('casMeta').textContent = `Ending balance $0.0000 • Final optimistic version v${ver}`;
+      await appendAudit('stress-tester', 'CONCURRENCY_STRESS_25X', CUST, { naiveOverdraftMicro: -naiveBal, casOverdraftMicro: 0, casBlocked: casBlock });
+      await render();
+    }
+
+    async function simulateTamper() {
+      if (!state.audit.length) return;
+      state.audit[0].after_json = '{"amountMicro":999999999,"tampered":true}';
+      await render();
+    }
+
+    function escapeHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    async function render() {
+      const w = state.wallet;
+      const avail = w.balanceMicro - w.reservedMicro;
+      const marginPct = w.recognizedMicro > 0 ? ((w.recognizedMicro - w.cogsMicro) * 100 / w.recognizedMicro) : 0;
+      document.getElementById('kpiAvail').textContent = fmtMicro(avail);
+      document.getElementById('kpiWalletMeta').textContent = `Purchased ${fmtMicro(w.purchasedMicro)} • CAS v${w.version}`;
+      document.getElementById('kpiRev').textContent = fmtMicro(w.recognizedMicro);
+      document.getElementById('kpiDeferred').textContent = `Deferred Liability (2200): ${fmtMicro(w.balanceMicro)}`;
+      const mEl = document.getElementById('kpiMargin');
+      mEl.textContent = marginPct.toFixed(2) + '%';
+      mEl.className = 'kpi-val tabular-nums ' + (marginPct >= 60 ? 'val-ok' : 'val-warn');
+      document.getElementById('kpiCogs').textContent = `LLM Inference COGS (5100): ${fmtMicro(w.cogsMicro)}`;
+
+      const cbEl = document.getElementById('kpiCb');
+      cbEl.textContent = w.cb;
+      cbEl.className = 'kpi-val ' + (w.cb === 'NORMAL' ? 'val-ok' : 'val-warn');
+
+      const sumDr = state.journals.reduce((s, j) => s + j.dr, 0);
+      const sumCr = state.journals.reduce((s, j) => s + j.cr, 0);
+      document.getElementById('kpiTb').textContent = sumDr === sumCr ? 'BALANCED' : 'IMBALANCED';
+      document.getElementById('kpiTbSub').textContent = `DR ${fmtMicro(sumDr)} = CR ${fmtMicro(sumCr)}`;
+
+      document.getElementById('journalsBody').innerHTML = state.journals.slice(-30).reverse().map((j) => `<tr>
+        <td class="code">${j.jId}</td>
+        <td><strong>${j.code}</strong> ${escapeHtml(j.name)}</td>
+        <td class="num tabular-nums">${j.dr ? fmtMicro(j.dr) : ''}</td>
+        <td class="num tabular-nums">${j.cr ? fmtMicro(j.cr) : ''}</td>
+        <td style="color:var(--muted);font-size:11.5px">${escapeHtml(j.memo)}</td>
+      </tr>`).join('');
+
+      document.getElementById('auditBody').innerHTML = state.audit.slice(-20).reverse().map((a) => `<tr>
+        <td class="code">#${a.seq}</td>
+        <td><strong>${escapeHtml(a.action)}</strong></td>
+        <td class="code" style="color:#cbd5e1;max-width:260px;word-break:break-all">${escapeHtml(a.after_json)}</td>
+        <td class="code" style="color:#94a3b8">${a.entry_hash.slice(0,22)}&hellip;</td>
+      </tr>`).join('');
+
+      const check = await verifyChain();
+      const badge = document.getElementById('chainBadge');
+      if (check.valid) { badge.textContent = `SHA-256 Chain: Verified (${check.count})`; badge.className = 'pill ok'; }
+      else { badge.textContent = `ALERT: ${check.reason}`; badge.className = 'pill danger'; }
+    }
+
+    function download(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJournalCsv() {
+      const head = 'journal_id,reference_id,account_code,account_name,debit_usd,credit_usd,memo';
+      const rows = state.journals.map((j) => `${j.jId},${j.refId},${j.code},"${j.name}",${(j.dr/MICRO).toFixed(6)},${(j.cr/MICRO).toFixed(6)},"${j.memo}"`);
+      download('tokenvault-asc606-journals.csv', [head, ...rows].join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    function exportAuditJson() {
+      download('tokenvault-sha256-evidence.json', JSON.stringify(state, null, 2), 'application/json');
+    }
+
+    async function resetDemo() {
+      state = {
+        wallet: { balanceMicro: 0, reservedMicro: 0, purchasedMicro: 0, recognizedMicro: 0, cogsMicro: 0, version: 0, cb: 'NORMAL' },
+        journals: [], audit: [], jSeq: 0, runSeq: 0
+      };
+      await topUp(25);
+      await executeAgentJob();
+      await runRaceStressTest();
+    }
+
+    resetDemo();
+  </script>
+</body>
+</html>

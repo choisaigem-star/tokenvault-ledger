@@ -1,0 +1,20 @@
+{
+  "name": "tokenvault-ledger",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-overdraft AI Credit Wallet (Optimistic CAS + Hold/Settle), Margin Circuit Breaker, ASC 606 Double-Entry Deferred Revenue Ledger & SHA-256 Audit Chain.",
+  "scripts": {
+    "test": "node --test tests/tokenvault.test.mjs"
+  },
+  "keywords": [
+    "ai-billing",
+    "credit-wallet",
+    "usage-based-billing",
+    "asc-606",
+    "double-entry-ledger",
+    "optimistic-locking",
+    "finops",
+    "sha256"
+  ],
+  "license": "MIT"
+}
